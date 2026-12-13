@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>МЦКО 8 класс // Информатика Trainer</title>
+    <style>
+        :root {
+            --bg-ide: #0d1117;
+            --panel-ide: #161b22;
+            --border-ide: #30363d;
+            --text-ide: #c9d1d9;
+            --accent-green: #2ea043;
+            --accent-blue: #58a6ff;
+            --accent-purple: #bc8cff;
+            --accent-red: #f85149;
+            
+            --mcko-bg: #ffffff;
+            --mcko-header: #1e4b8f;
+            --mcko-border: #b8c4d4;
+            --mcko-text: #1a1a1a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-ide);
+            color: var(--text-ide);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 12px;
+        }
+
+        .ide-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--panel-ide);
+            border: 1px solid var(--border-ide);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 12px;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 13px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--accent-blue);
+            font-weight: bold;
+        }
+
+        .timer-box {
+            background: #21262d;
+            padding: 4px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border-ide);
+            color: var(--accent-green);
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .progress-container {
+            background: var(--panel-ide);
+            border: 1px solid var(--border-ide);
+            border-radius: 8px;
+            padding: 10px 14px;
+            margin-bottom: 14px;
+        }
+
+        .progress-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 6px;
+            font-family: "Consolas", monospace;
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #21262d;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .mcko-window {
+            background: var(--mcko-bg);
+            color: var(--mcko-text);
+            border: 2px solid var(--mcko-border);
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            margin-bottom: 14px;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .mcko-top-bar {
+            background: var(--mcko-header);
+            color: #ffffff;
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mcko-exam-tag {
+            background: #d9534f;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            text-transform: uppercase;
+            display: none;
+        }
+
+        .mcko-body {
+            padding: 16px;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+
+        .mcko-task-text {
+            margin-bottom: 16px;
+        }
+
+        .mcko-task-text sub {
+            font-size: 12px;
+        }
+
+        .mcko-answer-zone {
+            background: #f4f7fa;
+            border: 1px solid #d0d9e4;
+            padding: 12px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mcko-answer-label {
+            font-weight: bold;
+            font-size: 15px;
+            color: #333;
+        }
+
+        .mcko-input {
+            flex: 1;
+            font-size: 18px;
+            padding: 8px 10px;
+            border: 2px solid #8fa3bf;
+            border-radius: 3px;
+            font-family: Arial, sans-serif;
+            background: #fff;
+            color: #000;
+            width: 100%;
+        }
+
+        .mcko-input:focus {
+            outline: none;
+            border-color: var(--mcko-header);
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .btn {
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+            transition: transform 0.1s;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-submit {
+            background: var(--accent-green);
+            color: #fff;
+            grid-column: span 2;
+            font-size: 16px;
+        }
+
+        .btn-help {
+            background: var(--panel-ide);
+            color: var(--accent-blue);
+            border: 1px solid var(--border-ide);
+        }
+
+        .btn-exam {
+            background: var(--panel-ide);
+            color: var(--accent-purple);
+            border: 1px solid var(--accent-purple);
+        }
+
+        .console-explanation {
+            display: none;
+            background: #010409;
+            border: 1px solid var(--border-ide);
+            border-left: 4px solid var(--accent-blue);
+            border-radius: 6px;
+            padding: 14px;
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #e6edf3;
+            margin-bottom: 14px;
+        }
+
+        .console-explanation h4 {
+            color: var(--accent-blue);
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .feedback-banner {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .feedback-ok {
+            background: rgba(46, 160, 67, 0.2);
+            border: 1px solid var(--accent-green);
+            color: #3fb950;
+        }
+
+        .feedback-err {
+            background: rgba(248, 81, 73, 0.2);
+            border: 1px solid var(--accent-red);
+            color: #ff7b72;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ide-header">
+        <div class="status-badge">
+            <span>&gt;_</span>
+            <span id="stage-title">ШАГ 1: СС (2 &rarr; 10)</span>
+        </div>
+        <div class="timer-box" id="timer" onclick="toggleTimer()">30:00</div>
+    </div>
+
+    <div class="progress-container">
+        <div class="progress-labels">
+            <span id="reflex-label">Рефлекс шага: 0 / 10</span>
+            <span id="streak-label">Серия: 🔥 0</span>
+        </div>
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+    </div>
+
+    <div id="feedback" class="feedback-banner"></div>
+
+    <div class="mcko-window">
+        <div class="mcko-top-bar">
+            <span id="mcko-task-num">Задание № 1</span>
+            <span id="mcko-exam-badge" class="mcko-exam-tag">Контрольный тест МЦКО</span>
+        </div>
+        <div class="mcko-body">
+            <div class="mcko-task-text" id="task-content">
+                Загрузка задания...
+            </div>
+            <div class="mcko-answer-zone">
+                <span class="mcko-answer-label">Ответ:</span>
+                <input type="text" id="user-answer" class="mcko-input" placeholder="Введите число" autocomplete="off">
+            </div>
+        </div>
+    </div>
+
+    <div class="controls-grid">
+        <button class="btn btn-submit" id="submit-btn" onclick="checkAnswer()">Проверить ответ</button>
+        <button class="btn btn-help" id="help-btn" onclick="toggleHelp()">💡 Алгоритм решения</button>
+        <button class="btn btn-exam" id="exam-btn" onclick="startCheckpoint()">🎯 Зачет (Переход)</button>
+    </div>
+
+    <div class="console-explanation" id="explanation-box">
+        <h4>// РАЗБОР АЛГОРИТМА:</h4>
+        <div id="explanation-text"></div>
+    </div>
+
+<script>
+    let state = JSON.parse(localStorage.getItem('mcko_8_state')) || {
+        stage: 1,
+        reflexCount: 0,
+        streak: 0
+    };
+
+    let currentTask = null;
+    let isExamMode = false;
+    let examStep = 0;
+    let examErrors = 0;
+
+    let secondsLeft = 30 * 60;
+    let timerRunning = true;
+
+    setInterval(() => {
+        if (timerRunning && secondsLeft > 0) {
+            secondsLeft--;
+            let m = Math.floor(secondsLeft / 60).toString().padStart(2, '0');
+            let s = (secondsLeft % 60).toString().padStart(2, '0');
+            document.getElementById('timer').innerText = `${m}:${s}`;
+        }
+    }, 1000);
+
+    function toggleTimer() {
+        timerRunning = !timerRunning;
+        document.getElementById('timer').style.opacity = timerRunning ? '1' : '0.5';
+    }
+
+    function saveState() {
+        localStorage.setItem('mcko_8_state', JSON.stringify(state));
+        updateUI();
+    }
+
+    function updateUI() {
+        const stageNames = {
+            1: "ШАГ 1: Двоичная → Десятичная",
+            2: "ШАГ 2: Десятичная → Двоичная",
+            3: "ШАГ 3: 8-я и 16-я системы",
+            4: "ШАГ 4: Реальный формат МЦКО"
+        };
+        document.getElementById('stage-title').innerText = isExamMode 
+            ? `ЗАЧЕТ: Вопрос ${examStep + 1} из 5` 
+            : (stageNames[state.stage] || "МАСТЕР СИСТЕМ СЧИСЛЕНИЯ");
+        
+        document.getElementById('reflex-label').innerText = isExamMode 
+            ? `Ошибок в зачете: ${examErrors}` 
+            : `Рефлекс шага: ${Math.min(state.reflexCount, 10)} / 10`;
+        
+        document.getElementById('streak-label').innerText = `Серия: 🔥 ${state.streak}`;
+        
+        let pct = isExamMode ? (examStep / 5) * 100 : (Math.min(state.reflexCount, 10) / 10) * 100;
+        document.getElementById('progress-fill').style.width = `${pct}%`;
+
+        document.getElementById('help-btn').style.display = isExamMode ? 'none' : 'block';
+        document.getElementById('exam-btn').style.display = isExamMode ? 'none' : 'block';
+        document.getElementById('mcko-exam-badge').style.display = isExamMode ? 'inline-block' : 'none';
+
+        if (!isExamMode && state.reflexCount >= 10) {
+            document.getElementById('exam-btn').style.background = '#2ea043';
+            document.getElementById('exam-btn').style.color = '#fff';
+            document.getElementById('exam-btn').innerText = '🚀 Сдать зачет (Доступно!)';
+        } else {
+            document.getElementById('exam-btn').style.background = '';
+            document.getElementById('exam-btn').style.color = '';
+            document.getElementById('exam-btn').innerText = '🎯 Зачет (Переход)';
+        }
+    }
+
+    function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateTask() {
+        document.getElementById('explanation-box').style.display = 'none';
+        document.getElementById('user-answer').value = '';
+        document.getElementById('user-answer').focus();
+
+        let step = state.stage;
+        if (step > 4) step = randInt(1, 4);
+
+        if (step === 1) {
+            let num = randInt(10, 63);
+            let bin = num.toString(2);
+            let digits = bin.split('').reverse();
+            let stepsHtml = digits.map((d, idx) => `${d}·2<sup>${idx}</sup>`).reverse().join(' + ');
+            let valsHtml = digits.map((d, idx) => d === '1' ? Math.pow(2, idx) : 0).reverse().join(' + ');
+
+            currentTask = {
+                numLabel: "Тренировка // Задание 10.1",
+                text: `Переведите двоичное число <b>${bin}<sub>2</sub></b> в десятичную систему счисления. В ответе запишите только число.`,
+                answer: num.toString(),
+                explanation: `1. Расставляем степени двойки справа налево, начиная с 0.<br>2. Считаем сумму: ${stepsHtml}<br>3. Получаем: ${valsHtml} = <b>${num}</b>.`
+            };
+        } else if (step === 2) {
+            let num = randInt(12, 60);
+            let bin = num.toString(2);
+            currentTask = {
+                numLabel: "Тренировка // Задание 10.2",
+                text: `Переведите десятичное число <b>${num}<sub>10</sub></b> в двоичную систему счисления. В ответе запишите только само двоичное число без основания.`,
+                answer: bin,
+                explanation: `Делим число ${num} на 2 столбиком, пока не дойдем до 1, и записываем остатки от деления <b>задом наперед</b>.<br>Правильный перевод: <b>${bin}</b>.`
+            };
+        } else if (step === 3) {
+            let base = Math.random() > 0.5 ? 8 : 16;
+            let num = randInt(20, 120);
+            let converted = num.toString(base).toUpperCase();
+            currentTask = {
+                numLabel: "Тренировка // Задание 10.3",
+                text: `Переведите число <b>${converted}<sub>${base}</sub></b> из системы счисления с основанием ${base} в десятичную систему счисления.`,
+                answer: num.toString(),
+                explanation: `Умножаем каждую цифру справа налево на ${base} в степени (0, 1, 2...).<br>Помни: в 16-ричной системе A=10, B=11, C=12, D=13, E=14, F=15.<br>Ответ: <b>${num}</b>.`
+            };
+        } else {
+            let n1 = randInt(25, 75);
+            let n2 = randInt(25, 75);
+            let n3 = randInt(25, 75);
+            while (n1 === n2 || n2 === n3 || n1 === n3) {
+                n2 = randInt(25, 75);
+                n3 = randInt(25, 75);
+            }
+            let s1 = n1.toString(16).toUpperCase();
+            let s2 = n2.toString(8);
+            let s3 = n3.toString(2);
+            let maxVal = Math.max(n1, n2, n3);
+
+            currentTask = {
+                numLabel: "Задание № 10 (Формат МЦКО)",
+                text: `Среди приведённых ниже трёх чисел, записанных в различных системах счисления, найдите <b>максимальное</b> и запишите его в ответе в десятичной системе счисления. В ответе запишите только число, основание системы счисления указывать не нужно.<br><br><b>${s1}<sub>16</sub>, &nbsp; ${s2}<sub>8</sub>, &nbsp; ${s3}<sub>2</sub></b>`,
+                answer: maxVal.toString(),
+                explanation: `Переводим все три числа в привычную десятичную систему:<br>• ${s1}<sub>16</sub> = ${n1}<sub>10</sub><br>• ${s2}<sub>8</sub> = ${n2}<sub>10</sub><br>• ${s3}<sub>2</sub> = ${n3}<sub>10</sub><br>Выбираем самое большое: <b>${maxVal}</b>.`
+            };
+        }
+
+        document.getElementById('mcko-task-num').innerText = currentTask.numLabel;
+        document.getElementById('task-content').innerHTML = currentTask.text;
+        document.getElementById('explanation-text').innerHTML = currentTask.explanation;
+        updateUI();
+    }
+
+    function showFeedback(isOk, msg) {
+        const fb = document.getElementById('feedback');
+        fb.style.display = 'block';
+        fb.className = 'feedback-banner ' + (isOk ? 'feedback-ok' : 'feedback-err');
+        fb.innerText = msg;
+        setTimeout(() => { fb.style.display = 'none'; }, 3000);
+    }
+
+    function checkAnswer() {
+        let val = document.getElementById('user-answer').value.trim().toUpperCase();
+        if (!val) return;
+
+        let isCorrect = (val === currentTask.answer);
+
+        if (isExamMode) {
+            if (!isCorrect) examErrors++;
+            examStep++;
+            if (examStep >= 5) {
+                finishCheckpoint();
+            } else {
+                generateTask();
+            }
+            return;
+        }
+
+        if (isCorrect) {
+            state.reflexCount++;
+            state.streak++;
+            showFeedback(true, "✅ Верно! Отличная скорость.");
+            saveState();
+            generateTask();
+        } else {
+            state.streak = 0;
+            showFeedback(false, `❌ Ошибка. Правильный ответ: ${currentTask.answer}`);
+            document.getElementById('explanation-box').style.display = 'block';
+            saveState();
+        }
+    }
+
+    function toggleHelp() {
+        const box = document.getElementById('explanation-box');
+        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function startCheckpoint() {
+        isExamMode = true;
+        examStep = 0;
+        examErrors = 0;
+        showFeedback(true, "🎯 Режим зачета МЦКО: 5 вопросов без подсказок!");
+        generateTask();
+    }
+
+    function finishCheckpoint() {
+        isExamMode = false;
+        if (examErrors === 0) {
+            state.stage++;
+            state.reflexCount = 0;
+            showFeedback(true, "🏆 ЗАЧЕТ СДАН! Открыт следующий уровень.");
+        } else {
+            showFeedback(false, `⚠️ Зачет не сдан (ошибок: ${examErrors}). Потренируйся еще!`);
+        }
+        saveState();
+        generateTask();
+    }
+
+    document.getElementById('user-answer').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') checkAnswer();
+    });
+
+    generateTask();
+</script>
+</body>
+</html>
