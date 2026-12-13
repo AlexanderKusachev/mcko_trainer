@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>МЦКО 8 класс // Информатика Trainer</title>
+    <title>МЦКО 8 класс // Информатика Trainer v1.1</title>
     <style>
         :root {
             --bg-ide: #0d1117;
@@ -193,11 +193,16 @@
             font-weight: bold;
             cursor: pointer;
             font-family: inherit;
-            transition: transform 0.1s;
+            transition: transform 0.1s, opacity 0.2s;
         }
 
-        .btn:active {
+        .btn:active:not(:disabled) {
             transform: scale(0.98);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .btn-submit {
@@ -216,7 +221,13 @@
         .btn-exam {
             background: var(--panel-ide);
             color: var(--accent-purple);
-            border: 1px solid var(--accent-purple);
+            border: 1px solid var(--border-ide);
+        }
+
+        .btn-exam.unlocked {
+            background: var(--accent-purple);
+            color: #0d1117;
+            border-color: var(--accent-purple);
         }
 
         .console-explanation {
@@ -237,6 +248,14 @@
             color: var(--accent-blue);
             margin-bottom: 8px;
             font-size: 13px;
+        }
+
+        .hint-warning {
+            margin-top: 10px;
+            padding-top: 8px;
+            border-top: 1px dashed #30363d;
+            color: #d29922;
+            font-size: 12px;
         }
 
         .feedback-banner {
@@ -273,7 +292,7 @@
 
     <div class="progress-container">
         <div class="progress-labels">
-            <span id="reflex-label">Рефлекс шага: 0 / 10</span>
+            <span id="reflex-label">Без подсказок: 0 / 10</span>
             <span id="streak-label">Серия: 🔥 0</span>
         </div>
         <div class="progress-bar-bg">
@@ -302,12 +321,13 @@
     <div class="controls-grid">
         <button class="btn btn-submit" id="submit-btn" onclick="checkAnswer()">Проверить ответ</button>
         <button class="btn btn-help" id="help-btn" onclick="toggleHelp()">💡 Алгоритм решения</button>
-        <button class="btn btn-exam" id="exam-btn" onclick="startCheckpoint()">🎯 Зачет (Переход)</button>
+        <button class="btn btn-exam" id="exam-btn" onclick="startCheckpoint()" disabled>🔒 Зачет (0/10)</button>
     </div>
 
     <div class="console-explanation" id="explanation-box">
-        <h4>// РАЗБОР АЛГОРИТМА:</h4>
+        <h4>// АЛГОРИТМ РЕШЕНИЯ (БЕЗ ОТВЕТА):</h4>
         <div id="explanation-text"></div>
+        <div class="hint-warning">⚠️ Подсказка активирована: эта задача не пойдет в зачет рефлекса, но поможет понять логику.</div>
     </div>
 
 <script>
@@ -318,6 +338,7 @@
     };
 
     let currentTask = null;
+    let usedHintInCurrentTask = false;
     let isExamMode = false;
     let examStep = 0;
     let examErrors = 0;
@@ -355,27 +376,34 @@
             ? `ЗАЧЕТ: Вопрос ${examStep + 1} из 5` 
             : (stageNames[state.stage] || "МАСТЕР СИСТЕМ СЧИСЛЕНИЯ");
         
+        let currentClean = Math.min(state.reflexCount, 10);
+
         document.getElementById('reflex-label').innerText = isExamMode 
             ? `Ошибок в зачете: ${examErrors}` 
-            : `Рефлекс шага: ${Math.min(state.reflexCount, 10)} / 10`;
+            : `Без подсказок: ${currentClean} / 10`;
         
         document.getElementById('streak-label').innerText = `Серия: 🔥 ${state.streak}`;
         
-        let pct = isExamMode ? (examStep / 5) * 100 : (Math.min(state.reflexCount, 10) / 10) * 100;
+        let pct = isExamMode ? (examStep / 5) * 100 : (currentClean / 10) * 100;
         document.getElementById('progress-fill').style.width = `${pct}%`;
 
-        document.getElementById('help-btn').style.display = isExamMode ? 'none' : 'block';
-        document.getElementById('exam-btn').style.display = isExamMode ? 'none' : 'block';
+        const helpBtn = document.getElementById('help-btn');
+        const examBtn = document.getElementById('exam-btn');
+
+        helpBtn.style.display = isExamMode ? 'none' : 'block';
+        examBtn.style.display = isExamMode ? 'none' : 'block';
         document.getElementById('mcko-exam-badge').style.display = isExamMode ? 'inline-block' : 'none';
 
-        if (!isExamMode && state.reflexCount >= 10) {
-            document.getElementById('exam-btn').style.background = '#2ea043';
-            document.getElementById('exam-btn').style.color = '#fff';
-            document.getElementById('exam-btn').innerText = '🚀 Сдать зачет (Доступно!)';
-        } else {
-            document.getElementById('exam-btn').style.background = '';
-            document.getElementById('exam-btn').style.color = '';
-            document.getElementById('exam-btn').innerText = '🎯 Зачет (Переход)';
+        if (!isExamMode) {
+            if (currentClean >= 10) {
+                examBtn.disabled = false;
+                examBtn.classList.add('unlocked');
+                examBtn.innerText = '🚀 Сдать зачет МЦКО';
+            } else {
+                examBtn.disabled = true;
+                examBtn.classList.remove('unlocked');
+                examBtn.innerText = `🔒 Зачет (${currentClean}/10)`;
+            }
         }
     }
 
@@ -387,6 +415,7 @@
         document.getElementById('explanation-box').style.display = 'none';
         document.getElementById('user-answer').value = '';
         document.getElementById('user-answer').focus();
+        usedHintInCurrentTask = false;
 
         let step = state.stage;
         if (step > 4) step = randInt(1, 4);
@@ -396,13 +425,12 @@
             let bin = num.toString(2);
             let digits = bin.split('').reverse();
             let stepsHtml = digits.map((d, idx) => `${d}·2<sup>${idx}</sup>`).reverse().join(' + ');
-            let valsHtml = digits.map((d, idx) => d === '1' ? Math.pow(2, idx) : 0).reverse().join(' + ');
 
             currentTask = {
                 numLabel: "Тренировка // Задание 10.1",
                 text: `Переведите двоичное число <b>${bin}<sub>2</sub></b> в десятичную систему счисления. В ответе запишите только число.`,
                 answer: num.toString(),
-                explanation: `1. Расставляем степени двойки справа налево, начиная с 0.<br>2. Считаем сумму: ${stepsHtml}<br>3. Получаем: ${valsHtml} = <b>${num}</b>.`
+                explanation: `1. Подпиши над каждой цифрой числа <b>${bin}</b> разряды справа налево, начиная с <b>0</b>.<br>2. Умножь каждую цифру на 2 в степени её разряда и сложи:<br><code>${stepsHtml}</code><br>3. Вспомни степени двойки (2<sup>0</sup>=1, 2<sup>1</sup>=2, 2<sup>2</sup>=4, 2<sup>3</sup>=8, 2<sup>4</sup>=16, 2<sup>5</sup>=32) и вычисли сумму самостоятельно.`
             };
         } else if (step === 2) {
             let num = randInt(12, 60);
@@ -411,17 +439,20 @@
                 numLabel: "Тренировка // Задание 10.2",
                 text: `Переведите десятичное число <b>${num}<sub>10</sub></b> в двоичную систему счисления. В ответе запишите только само двоичное число без основания.`,
                 answer: bin,
-                explanation: `Делим число ${num} на 2 столбиком, пока не дойдем до 1, и записываем остатки от деления <b>задом наперед</b>.<br>Правильный перевод: <b>${bin}</b>.`
+                explanation: `1. Дели число <b>${num}</b> на 2 столбиком (нацело), каждый раз записывая остаток (<b>0</b> или <b>1</b>).<br>2. Продолжай делить частное на 2, пока не дойдешь до 1.<br>3. Собери последнюю единицу и все остатки <b>снизу вверх (справа налево)</b> — это и будет ответ.`
             };
         } else if (step === 3) {
             let base = Math.random() > 0.5 ? 8 : 16;
             let num = randInt(20, 120);
             let converted = num.toString(base).toUpperCase();
+            let digits = converted.split('').reverse();
+            let formulaHtml = digits.map((d, idx) => `${d}·${base}<sup>${idx}</sup>`).reverse().join(' + ');
+
             currentTask = {
                 numLabel: "Тренировка // Задание 10.3",
                 text: `Переведите число <b>${converted}<sub>${base}</sub></b> из системы счисления с основанием ${base} в десятичную систему счисления.`,
                 answer: num.toString(),
-                explanation: `Умножаем каждую цифру справа налево на ${base} в степени (0, 1, 2...).<br>Помни: в 16-ричной системе A=10, B=11, C=12, D=13, E=14, F=15.<br>Ответ: <b>${num}</b>.`
+                explanation: `1. Расставь разряды справа налево, начиная с 0.<br>2. Разложи число по степеням основания <b>${base}</b>:<br><code>${formulaHtml}</code><br>3. Замени буквы на числа (A=10, B=11, C=12, D=13, E=14, F=15) и посчитай итоговую сумму.`
             };
         } else {
             let n1 = randInt(25, 75);
@@ -440,7 +471,7 @@
                 numLabel: "Задание № 10 (Формат МЦКО)",
                 text: `Среди приведённых ниже трёх чисел, записанных в различных системах счисления, найдите <b>максимальное</b> и запишите его в ответе в десятичной системе счисления. В ответе запишите только число, основание системы счисления указывать не нужно.<br><br><b>${s1}<sub>16</sub>, &nbsp; ${s2}<sub>8</sub>, &nbsp; ${s3}<sub>2</sub></b>`,
                 answer: maxVal.toString(),
-                explanation: `Переводим все три числа в привычную десятичную систему:<br>• ${s1}<sub>16</sub> = ${n1}<sub>10</sub><br>• ${s2}<sub>8</sub> = ${n2}<sub>10</sub><br>• ${s3}<sub>2</sub> = ${n3}<sub>10</sub><br>Выбираем самое большое: <b>${maxVal}</b>.`
+                explanation: `1. Переведи каждое из трёх чисел по отдельности в десятичную систему:<br>• <b>${s1}<sub>16</sub></b> разложи по степеням 16<br>• <b>${s2}<sub>8</sub></b> разложи по степеням 8<br>• <b>${s3}<sub>2</sub></b> разложи по степеням 2<br>2. Сравни три полученных десятичных числа и запиши в ответ самое большое из них.`
             };
         }
 
@@ -455,7 +486,7 @@
         fb.style.display = 'block';
         fb.className = 'feedback-banner ' + (isOk ? 'feedback-ok' : 'feedback-err');
         fb.innerText = msg;
-        setTimeout(() => { fb.style.display = 'none'; }, 3000);
+        setTimeout(() => { fb.style.display = 'none'; }, 3500);
     }
 
     function checkAnswer() {
@@ -476,14 +507,19 @@
         }
 
         if (isCorrect) {
-            state.reflexCount++;
-            state.streak++;
-            showFeedback(true, "✅ Верно! Отличная скорость.");
+            if (!usedHintInCurrentTask) {
+                state.reflexCount++;
+                state.streak++;
+                showFeedback(true, "✅ Верно! Засчитано в прогресс рефлекса.");
+            } else {
+                showFeedback(true, "✅ Верно! Но так как была подсказка, в шкалу рефлекса не засчитано.");
+            }
             saveState();
             generateTask();
         } else {
             state.streak = 0;
-            showFeedback(false, `❌ Ошибка. Правильный ответ: ${currentTask.answer}`);
+            usedHintInCurrentTask = true;
+            showFeedback(false, "❌ Ошибка. Попробуй пересчитать по алгоритму!");
             document.getElementById('explanation-box').style.display = 'block';
             saveState();
         }
@@ -491,10 +527,16 @@
 
     function toggleHelp() {
         const box = document.getElementById('explanation-box');
-        box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        if (box.style.display === 'none' || box.style.display === '') {
+            box.style.display = 'block';
+            usedHintInCurrentTask = true;
+        } else {
+            box.style.display = 'none';
+        }
     }
 
     function startCheckpoint() {
+        if (state.reflexCount < 10) return;
         isExamMode = true;
         examStep = 0;
         examErrors = 0;
