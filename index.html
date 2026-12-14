@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>МЦКО 8 класс // Информатика Trainer v1.2</title>
+    <title>МЦКО 8 класс // Информатика Trainer v2.1</title>
     <style>
         :root {
             --bg-ide: #0d1117;
@@ -46,7 +46,7 @@
             border: 1px solid var(--border-ide);
             border-radius: 8px;
             padding: 10px 14px;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
             font-family: "Consolas", "Courier New", monospace;
             font-size: 13px;
         }
@@ -67,6 +67,32 @@
             color: var(--accent-green);
             font-weight: bold;
             cursor: pointer;
+        }
+
+        .module-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .tab-btn {
+            background: var(--panel-ide);
+            border: 1px solid var(--border-ide);
+            color: #8b949e;
+            padding: 8px;
+            border-radius: 6px;
+            font-family: "Consolas", monospace;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: center;
+        }
+
+        .tab-btn.active {
+            background: #1f242c;
+            border-color: var(--accent-blue);
+            color: #ffffff;
         }
 
         .progress-container {
@@ -154,6 +180,25 @@
             font-size: 15px;
             color: #000;
             border-radius: 2px;
+            letter-spacing: 0.5px;
+        }
+
+        .mcko-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 12px 0;
+            font-size: 15px;
+            text-align: center;
+        }
+
+        .mcko-table th, .mcko-table td {
+            border: 1px solid #666;
+            padding: 6px 8px;
+        }
+
+        .mcko-table th {
+            background-color: #eef2f7;
+            font-weight: bold;
         }
 
         .mcko-answer-zone {
@@ -289,6 +334,65 @@
             border: 1px solid var(--accent-red);
             color: #ff7b72;
         }
+
+        /* Панель выбора шагов внизу */
+        .steps-selector-panel {
+            background: var(--panel-ide);
+            border: 1px solid var(--border-ide);
+            border-radius: 8px;
+            padding: 10px;
+            margin-top: auto;
+        }
+
+        .steps-selector-title {
+            font-family: "Consolas", monospace;
+            font-size: 11px;
+            color: #8b949e;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .step-select-btn {
+            background: #21262d;
+            border: 1px solid var(--border-ide);
+            color: var(--text-ide);
+            padding: 10px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.15s;
+        }
+
+        .step-select-btn.active {
+            border-color: var(--accent-blue);
+            background: rgba(88, 166, 255, 0.15);
+            color: #ffffff;
+        }
+
+        .step-select-btn.done {
+            border-color: var(--accent-green);
+        }
+
+        .step-badge {
+            font-family: "Consolas", monospace;
+            font-size: 11px;
+            color: #8b949e;
+        }
+
+        .step-select-btn.done .step-badge {
+            color: var(--accent-green);
+        }
     </style>
 </head>
 <body>
@@ -296,9 +400,14 @@
     <div class="ide-header">
         <div class="status-badge">
             <span>&gt;_</span>
-            <span id="stage-title">ШАГ 1.1: СС (2 &rarr; 10)</span>
+            <span id="stage-title">ШАГ 1: Двоичная &rarr; Десятичная</span>
         </div>
         <div class="timer-box" id="timer" onclick="toggleTimer()">30:00</div>
+    </div>
+
+    <div class="module-tabs">
+        <button class="tab-btn active" id="tab-mod1" onclick="switchModule(1)">МОДУЛЬ 1: СС, Биты, Срезы</button>
+        <button class="tab-btn" id="tab-mod2" onclick="switchModule(2)">МОДУЛЬ 2: Фано и Коды</button>
     </div>
 
     <div class="progress-container">
@@ -341,12 +450,54 @@
         <div class="hint-warning">⚠️ Подсказка активирована: эта задача не пойдет в зачет рефлекса, но поможет понять логику.</div>
     </div>
 
+    <!-- Нижняя панель выбора любого шага -->
+    <div class="steps-selector-panel" id="steps-panel">
+        <div class="steps-selector-title">// ВЫБОР ТЕМЫ ТРЕНИРОВКИ (НАЖМИ НА ЛЮБУЮ):</div>
+        <div class="steps-grid" id="steps-grid"></div>
+    </div>
+
 <script>
-    let state = JSON.parse(localStorage.getItem('mcko_8_state')) || {
-        stage: 1,
-        reflexCount: 0,
+    const MODULE_CONFIG = {
+        1: [
+            { id: 1, short: "2 → 10 СС", full: "Шаг 1: Двоичная → Десятичная" },
+            { id: 2, short: "10 → 2 СС", full: "Шаг 2: Десятичная → Двоичная" },
+            { id: 3, short: "8 и 16 СС", full: "Шаг 3: 8-я и 16-я системы" },
+            { id: 4, short: "СС (МЦКО)", full: "Шаг 4: Сравнение СС (МЦКО)" },
+            { id: 5, short: "Биты и объём", full: "Шаг 5: Биты и кодировки (МЦКО №1)" },
+            { id: 6, short: "Срезы Python", full: "Шаг 6: Срезы строк Python" }
+        ],
+        2: [
+            { id: 1, short: "Декодирование", full: "Шаг 1: Декодирование (МЦКО №2)" },
+            { id: 2, short: "Прямое Фано", full: "Шаг 2: Прямое условие Фано" },
+            { id: 3, short: "Обратное Фано", full: "Шаг 3: Обратное условие Фано" },
+            { id: 4, short: "Фано (МЦКО)", full: "Шаг 4: Сложный микс МЦКО №2" }
+        ]
+    };
+
+    // Храним прогресс по каждому шагу отдельно (reflex: 0..10, passed: bool)
+    let defaultState = {
+        activeModule: 1,
+        selectedStep: { 1: 1, 2: 1 },
+        progress: {
+            1: {
+                1: { reflex: 0, passed: false },
+                2: { reflex: 0, passed: false },
+                3: { reflex: 0, passed: false },
+                4: { reflex: 0, passed: false },
+                5: { reflex: 0, passed: false },
+                6: { reflex: 0, passed: false }
+            },
+            2: {
+                1: { reflex: 0, passed: false },
+                2: { reflex: 0, passed: false },
+                3: { reflex: 0, passed: false },
+                4: { reflex: 0, passed: false }
+            }
+        },
         streak: 0
     };
+
+    let state = JSON.parse(localStorage.getItem('mcko_8_state_v2_1')) || defaultState;
 
     let currentTask = null;
     let usedHintInCurrentTask = false;
@@ -372,24 +523,65 @@
     }
 
     function saveState() {
-        localStorage.setItem('mcko_8_state', JSON.stringify(state));
+        localStorage.setItem('mcko_8_state_v2_1', JSON.stringify(state));
         updateUI();
     }
 
+    function switchModule(modNum) {
+        if (isExamMode) return;
+        state.activeModule = modNum;
+        saveState();
+        generateTask();
+    }
+
+    function selectStep(stepId) {
+        if (isExamMode) return;
+        state.selectedStep[state.activeModule] = stepId;
+        saveState();
+        generateTask();
+    }
+
+    function renderStepButtons() {
+        const grid = document.getElementById('steps-grid');
+        const panel = document.getElementById('steps-panel');
+        
+        if (isExamMode) {
+            panel.style.display = 'none';
+            return;
+        }
+        panel.style.display = 'block';
+
+        const mod = state.activeModule;
+        const stepsList = MODULE_CONFIG[mod];
+        const currentStepId = state.selectedStep[mod];
+
+        grid.innerHTML = stepsList.map(s => {
+            const p = state.progress[mod][s.id];
+            const isActive = (s.id === currentStepId);
+            const isDone = p.passed;
+            const badgeText = isDone ? '✅' : `${Math.min(p.reflex, 10)}/10`;
+
+            return `<button class="step-select-btn ${isActive ? 'active' : ''} ${isDone ? 'done' : ''}" onclick="selectStep(${s.id})">
+                        <span>${s.id}. ${s.short}</span>
+                        <span class="step-badge">${badgeText}</span>
+                    </button>`;
+        }).join('');
+    }
+
     function updateUI() {
-        const stageNames = {
-            1: "ШАГ 1.1: Двоичная → Десятичная",
-            2: "ШАГ 1.2: Десятичная → Двоичная",
-            3: "ШАГ 1.3: 8-я и 16-я системы",
-            4: "ШАГ 1.4: СС (Формат МЦКО)",
-            5: "ШАГ 1.5: Биты и объём (МЦКО №1)",
-            6: "ШАГ 1.6: Срезы строк Python"
-        };
+        const mod = state.activeModule;
+        const stepId = state.selectedStep[mod];
+        const stepObj = MODULE_CONFIG[mod].find(s => s.id === stepId);
+        const stepProg = state.progress[mod][stepId];
+
+        document.getElementById('tab-mod1').className = 'tab-btn' + (mod === 1 ? ' active' : '');
+        document.getElementById('tab-mod2').className = 'tab-btn' + (mod === 2 ? ' active' : '');
+
         document.getElementById('stage-title').innerText = isExamMode 
             ? `ЗАЧЕТ: Вопрос ${examStep + 1} из 5` 
-            : (stageNames[state.stage] || "МОДУЛЬ 1 ПРОЙДЕН: МИКС ЗАДАЧ");
+            : stepObj.full;
         
-        let currentClean = Math.min(state.reflexCount, 10);
+        let currentClean = Math.min(stepProg.reflex, 10);
 
         document.getElementById('reflex-label').innerText = isExamMode 
             ? `Ошибок в зачете: ${examErrors}` 
@@ -411,13 +603,15 @@
             if (currentClean >= 10) {
                 examBtn.disabled = false;
                 examBtn.classList.add('unlocked');
-                examBtn.innerText = '🚀 Сдать зачет МЦКО';
+                examBtn.innerText = stepProg.passed ? '🔄 Пересдать зачет' : '🚀 Сдать зачет МЦКО';
             } else {
                 examBtn.disabled = true;
                 examBtn.classList.remove('unlocked');
                 examBtn.innerText = `🔒 Зачет (${currentClean}/10)`;
             }
         }
+
+        renderStepButtons();
     }
 
     function randInt(min, max) {
@@ -430,9 +624,19 @@
         document.getElementById('user-answer').focus();
         usedHintInCurrentTask = false;
 
-        let step = state.stage;
-        if (step > 6) step = randInt(1, 6);
+        if (state.activeModule === 1) {
+            generateMod1Task(state.selectedStep[1]);
+        } else {
+            generateMod2Task(state.selectedStep[2]);
+        }
 
+        document.getElementById('mcko-task-num').innerText = currentTask.numLabel;
+        document.getElementById('task-content').innerHTML = currentTask.text;
+        document.getElementById('explanation-text').innerHTML = currentTask.explanation;
+        updateUI();
+    }
+
+    function generateMod1Task(step) {
         if (step === 1) {
             let num = randInt(10, 63);
             let bin = num.toString(2);
@@ -443,7 +647,7 @@
                 numLabel: "Тренировка // Системы счисления",
                 text: `Переведите двоичное число <b>${bin}<sub>2</sub></b> в десятичную систему счисления. В ответе запишите только число.`,
                 answer: num.toString(),
-                explanation: `1. Подпиши над каждой цифрой числа <b>${bin}</b> разряды справа налево, начиная с <b>0</b>.<br>2. Умножь каждую цифру на 2 в степени её разряда и сложи:<br><code>${stepsHtml}</code><br>3. Вспомни степени двойки (1, 2, 4, 8, 16, 32) и вычисли сумму самостоятельно.`
+                explanation: `1. Подпиши над каждой цифрой числа <b>${bin}</b> разряды справа налево, начиная с <b>0</b>.<br>2. Умножь каждую цифру на 2 в степени её разряда и сложи:<br><code>${stepsHtml}</code><br>3. Вспомни степени двойки (1, 2, 4, 8, 16, 32) и вычисли сумму.`
             };
         } else if (step === 2) {
             let num = randInt(12, 60);
@@ -452,7 +656,7 @@
                 numLabel: "Тренировка // Системы счисления",
                 text: `Переведите десятичное число <b>${num}<sub>10</sub></b> в двоичную систему счисления. В ответе запишите только само двоичное число без основания.`,
                 answer: bin,
-                explanation: `1. Дели число <b>${num}</b> на 2 столбиком (нацело), каждый раз записывая остаток (<b>0</b> или <b>1</b>).<br>2. Продолжай делить частное на 2, пока не дойдешь до 1.<br>3. Собери последнюю единицу и все остатки <b>снизу вверх (справа налево)</b>.`
+                explanation: `1. Дели число <b>${num}</b> на 2 столбиком (нацело), записывая остаток (<b>0</b> или <b>1</b>).<br>2. Собери последнюю единицу и все остатки <b>снизу вверх (справа налево)</b>.`
             };
         } else if (step === 3) {
             let base = Math.random() > 0.5 ? 8 : 16;
@@ -465,98 +669,254 @@
                 numLabel: "Тренировка // Системы счисления",
                 text: `Переведите число <b>${converted}<sub>${base}</sub></b> из системы счисления с основанием ${base} в десятичную систему счисления.`,
                 answer: num.toString(),
-                explanation: `1. Расставь разряды справа налево, начиная с 0.<br>2. Разложи число по степеням основания <b>${base}</b>:<br><code>${formulaHtml}</code><br>3. Замени буквы на числа (A=10, B=11, C=12, D=13, E=14, F=15) и посчитай сумму.`
+                explanation: `1. Расставь разряды справа налево, начиная с 0.<br>2. Разложи число по степеням основания <b>${base}</b>:<br><code>${formulaHtml}</code><br>3. Замени буквы на числа (A=10..F=15) и посчитай сумму.`
             };
         } else if (step === 4) {
-            let n1 = randInt(25, 75);
-            let n2 = randInt(25, 75);
-            let n3 = randInt(25, 75);
-            while (n1 === n2 || n2 === n3 || n1 === n3) {
-                n2 = randInt(25, 75);
-                n3 = randInt(25, 75);
-            }
-            let s1 = n1.toString(16).toUpperCase();
-            let s2 = n2.toString(8);
-            let s3 = n3.toString(2);
+            let n1 = randInt(25, 75), n2 = randInt(25, 75), n3 = randInt(25, 75);
+            while (n1 === n2 || n2 === n3 || n1 === n3) { n2 = randInt(25, 75); n3 = randInt(25, 75); }
+            let s1 = n1.toString(16).toUpperCase(), s2 = n2.toString(8), s3 = n3.toString(2);
             let maxVal = Math.max(n1, n2, n3);
 
             currentTask = {
                 numLabel: "Задание № 10 (Формат МЦКО)",
-                text: `Среди приведённых ниже трёх чисел, записанных в различных системах счисления, найдите <b>максимальное</b> и запишите его в ответе в десятичной системе счисления. В ответе запишите только число, основание системы счисления указывать не нужно.<br><br><b>${s1}<sub>16</sub>, &nbsp; ${s2}<sub>8</sub>, &nbsp; ${s3}<sub>2</sub></b>`,
+                text: `Среди приведённых ниже трёх чисел, записанных в различных системах счисления, найдите <b>максимальное</b> и запишите его в ответе в десятичной системе счисления.<br><br><b>${s1}<sub>16</sub>, &nbsp; ${s2}<sub>8</sub>, &nbsp; ${s3}<sub>2</sub></b>`,
                 answer: maxVal.toString(),
                 explanation: `1. Переведи каждое из трёх чисел по отдельности в десятичную систему.<br>2. Сравни три полученных числа и запиши самое большое.`
             };
         } else if (step === 5) {
-            // Биты, байты, Кбайты (Задание №1 МЦКО)
-            let subType = randInt(1, 2);
-            if (subType === 1) {
-                // Кодировка и вычеркивание слова (классика МЦКО №1)
-                let encodings = [
-                    { name: "КОИ-8", bits: 8 },
-                    { name: "Windows-1251", bits: 8 },
-                    { name: "Unicode (UTF-16)", bits: 16 },
-                    { name: "UTF-32", bits: 32 }
-                ];
-                let enc = encodings[randInt(0, encodings.length - 1)];
-                let bytesPerChar = enc.bits / 8;
-                let words = ["аист", "барсук", "бегемот", "верблюд", "дерево", "карандаш", "монитор", "ноутбук", "тетрадь", "учебник", "алгоритм", "программа", "байт", "клавиатура"];
-                let chosenWord = words[randInt(0, words.length - 1)];
-                let totalBytes = (chosenWord.length + 2) * bytesPerChar;
+            let encodings = [{ name: "КОИ-8", bits: 8 }, { name: "Windows-1251", bits: 8 }, { name: "Unicode (UTF-16)", bits: 16 }];
+            let enc = encodings[randInt(0, encodings.length - 1)];
+            let bytesPerChar = enc.bits / 8;
+            let words = ["аист", "барсук", "бегемот", "верблюд", "дерево", "карандаш", "монитор", "ноутбук", "тетрадь", "учебник", "алгоритм", "байт"];
+            let chosenWord = words[randInt(0, words.length - 1)];
+            let totalBytes = (chosenWord.length + 2) * bytesPerChar;
 
-                currentTask = {
-                    numLabel: "Задание № 1 (Формат МЦКО)",
-                    text: `В одной из кодировок <b>${enc.name}</b> каждый символ кодируется <b>${enc.bits} битами</b>. Ученик написал текст (в нём нет лишних пробелов):<br><br>«На столе лежали: книга, ручка, <b>${chosenWord}</b>, ластик, линейка».<br><br>Ученик вычеркнул из списка название одного предмета. Заодно он вычеркнул ставшие лишними запятую и пробел — два пробела не должны идти подряд. При этом размер нового предложения в данной кодировке оказался на <b>${totalBytes} байт</b> меньше, чем размер исходного предложения. Напишите в ответе вычеркнутое слово.`,
-                    answer: chosenWord.toUpperCase(),
-                    explanation: `1. Переведи вес одного символа из бит в байты: <b>${enc.bits} бит : 8 = ${bytesPerChar} байт(а)</b> на символ.<br>2. Раздели общее уменьшение объёма (<b>${totalBytes} байт</b>) на вес одного символа — узнаешь, сколько всего символов удалили.<br>3. Вычти из этого числа <b>2 символа</b> (лишние запятую и пробел) — получишь количество букв в нужном слове.<br>4. Найди в списке слово такой длины.`
-                };
-            } else {
-                // Перевод единиц измерения (биты <-> байты <-> Кбайты)
-                let kb = randInt(2, 16);
-                let bits = kb * 1024 * 8;
-                currentTask = {
-                    numLabel: "Тренировка // Измерение информации",
-                    text: `Информационное сообщение имеет объём <b>${kb} Кбайт</b>. Выразите этот объём в <b>битах</b>. В ответе запишите только число.`,
-                    answer: bits.toString(),
-                    explanation: `1. В 1 Кбайте = <b>1024 байта</b>.<br>2. В 1 байте = <b>8 бит</b>.<br>3. Умножь ${kb} на 1024, а затем результат умножь на 8.`
-                };
-            }
+            currentTask = {
+                numLabel: "Задание № 1 (Формат МЦКО)",
+                text: `В одной из кодировок <b>${enc.name}</b> каждый символ кодируется <b>${enc.bits} битами</b>. Ученик написал текст (в нём нет лишних пробелов):<br><br>«На столе лежали: книга, ручка, <b>${chosenWord}</b>, ластик, линейка».<br><br>Ученик вычеркнул из списка название одного предмета. Заодно он вычеркнул ставшие лишними запятую и пробел — два пробела не должны идти подряд. При этом размер нового предложения в данной кодировке оказался на <b>${totalBytes} байт</b> меньше, чем размер исходного предложения. Напишите в ответе вычеркнутое слово.`,
+                answer: chosenWord.toUpperCase(),
+                explanation: `1. Переведи вес символа в байты: <b>${enc.bits} : 8 = ${bytesPerChar} байт</b>.<br>2. Раздели <b>${totalBytes}</b> на вес одного символа — узнаешь, сколько символов удалили.<br>3. Вычти <b>2 символа</b> (запятую и пробел) — получишь длину слова.`
+            };
         } else {
-            // Срезы строк Python (s[a:b])
-            let words = ["ИНФОРМАТИКА", "ПРОГРАММА", "АЛГОРИТМ", "КОМПЬЮТЕР", "ЗЕЛЕНОГРАД", "КЛАВИАТУРА", "ПЕРЕМЕННАЯ", "БИБЛИОТЕКА"];
+            let words = ["ИНФОРМАТИКА", "ПРОГРАММА", "АЛГОРИТМ", "КОМПЬЮТЕР", "ЗЕЛЕНОГРАД", "КЛАВИАТУРА", "ПЕРЕМЕННАЯ"];
             let w = words[randInt(0, words.length - 1)];
             let sliceType = randInt(1, 3);
-            let start, end, expr, ans, hintDetail;
+            let expr, ans, hintDetail;
 
             if (sliceType === 1) {
-                start = randInt(1, 4);
-                end = randInt(start + 2, w.length - 1);
+                let start = randInt(1, 4);
+                let end = randInt(start + 2, w.length - 1);
                 expr = `s[${start}:${end}]`;
                 ans = w.slice(start, end);
-                hintDetail = `Индексы начинаются с <b>0</b>! Берём символы с индекса <b>${start}</b> включительно до индекса <b>${end}</b> (сам символ с индексом ${end} <b>не включается</b>).`;
+                hintDetail = `Индексы начинаются с <b>0</b>! Берём символы с индекса <b>${start}</b> включительно до <b>${end}</b> не включительно.`;
             } else if (sliceType === 2) {
-                end = randInt(3, 6);
+                let end = randInt(3, 6);
                 expr = `s[:${end}]`;
                 ans = w.slice(0, end);
-                hintDetail = `Если до двоеточия пусто, срез идёт с самого начала (с индекса 0) до индекса <b>${end}</b> не включительно (то есть просто первые ${end} букв).`;
+                hintDetail = `Срез <code>s[:${end}]</code> берёт первые <b>${end}</b> символов с начала строки (с 0 по ${end - 1} индекс).`;
             } else {
                 let neg = randInt(3, 5);
                 expr = `s[-${neg}:]`;
                 ans = w.slice(-neg);
-                hintDetail = `Отрицательный индекс считает символы с конца строки. Запись <code>s[-${neg}:]</code> означает: взять последние <b>${neg}</b> символов слова до самого конца.`;
+                hintDetail = `Отрицательный индекс считает с конца: <code>s[-${neg}:]</code> берёт последние <b>${neg}</b> символов.`;
             }
 
             currentTask = {
                 numLabel: "Тренировка // Срезы строк Python",
-                text: `Дана строковая переменная <code>s</code>. Определите, что будет выведено на экран в результате выполнения следующей программы на языке Python:<div class="mcko-code-block">s = "${w}"<br>print(${expr})</div>В ответе запишите выведенную строку без кавычек.`,
+                text: `Определите, что будет выведено на экран в результате выполнения программы на языке Python:<div class="mcko-code-block">s = "${w}"<br>print(${expr})</div>В ответе запишите выведенную строку без кавычек.`,
                 answer: ans.toUpperCase(),
-                explanation: `1. Пронумеруй буквы слова <b>${w}</b> слева направо, начиная с <b>0</b> (0-я буква — «${w[0]}», 1-я — «${w[1]}» и т.д.).<br>2. ${hintDetail}`
+                explanation: `1. Пронумеруй буквы слова <b>${w}</b> слева направо с <b>0</b>.<br>2. ${hintDetail}`
             };
         }
+    }
 
-        document.getElementById('mcko-task-num').innerText = currentTask.numLabel;
-        document.getElementById('task-content').innerHTML = currentTask.text;
-        document.getElementById('explanation-text').innerHTML = currentTask.explanation;
-        updateUI();
+    function generateMod2Task(step) {
+        if (step === 1) {
+            const codeSets = [
+                { А: "00", Б: "01", В: "100", Г: "101", Д: "110", Е: "111" },
+                { К: "01", Л: "10", М: "001", Н: "110", О: "111", П: "000" },
+                { Р: "10", С: "00", Т: "010", У: "011", Ф: "110", Х: "111" },
+                { А: "11", В: "01", К: "000", Л: "001", О: "100", С: "101" }
+            ];
+            let table = codeSets[randInt(0, codeSets.length - 1)];
+            let letters = Object.keys(table);
+            let wordLen = randInt(4, 5);
+            let word = "";
+            let encoded = "";
+
+            for (let i = 0; i < wordLen; i++) {
+                let l = letters[randInt(0, letters.length - 1)];
+                word += l;
+                encoded += table[l];
+            }
+
+            let tableHtml = `<table class="mcko-table"><tr><th>Буква</th>${letters.map(l => `<th>${l}</th>`).join('')}</tr><tr><td><b>Код</b></td>${letters.map(l => `<td><code>${table[l]}</code></td>`).join('')}</tr></table>`;
+
+            currentTask = {
+                numLabel: "Задание № 2 (Формат МЦКО)",
+                text: `От разведчика было получено сообщение, закодированное с использованием кодовой таблицы:<br>${tableHtml}<div class="mcko-code-block">${encoded}</div>Расшифруйте сообщение и запишите в ответе полученное слово (набор букв).`,
+                answer: word,
+                explanation: `1. Иди по цепочке нулей и единиц <b>слева направо</b>.<br>2. Выполняется прямое условие Фано — разбивка всегда единственная.<br>3. Отделяй по 2 или 3 символа по таблице и записывай буквы.`
+            };
+        } else if (step === 2) {
+            const scenarios = [
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "0", Б: "10", В: "110" },
+                    target: "Г",
+                    ans: "111",
+                    hint: "Нарисуй бинарное дерево: ветка <b>0</b> занята (А); ветка <b>1 → 0</b> занята (Б); ветка <b>1 → 1 → 0</b> занята (В). Осталась свободной только одна ветка длины 3."
+                },
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "1", Б: "01", В: "001" },
+                    target: "Г",
+                    ans: "000",
+                    hint: "Ветка <b>1</b> закрыта (А), <b>0 → 1</b> закрыта (Б), <b>0 → 0 → 1</b> закрыта (В). Посмотри, какой путь остался свободным на 3-м уровне."
+                },
+                {
+                    letters: ["К", "Л", "М", "Н", "О"],
+                    given: { К: "00", Л: "01", М: "10", Н: "110" },
+                    target: "О",
+                    ans: "111",
+                    hint: "На втором уровне заняты 00, 01 и 10. Ветка 11 раздваивается на 110 (занято Н) и свободную ветку."
+                },
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "00", Б: "01", В: "10" },
+                    target: "Г",
+                    ans: "11",
+                    hint: "Проверь коды длины 2: 00 (А), 01 (Б), 10 (В). Остался свободный двухзначный код."
+                },
+                {
+                    letters: ["А", "Б", "В", "Г", "Д"],
+                    given: { А: "0", Б: "100", В: "101", Г: "110" },
+                    target: "Д",
+                    ans: "111",
+                    hint: "Ветка 0 занята. Ветка 10 полностью занята (100 и 101). Ветка 11 разделена на 110 (Г) и свободную ветку."
+                }
+            ];
+
+            let sc = scenarios[randInt(0, scenarios.length - 1)];
+            let givenList = Object.entries(sc.given).map(([k, v]) => `<b>${k} — ${v}</b>`).join(', ');
+
+            currentTask = {
+                numLabel: "Тренировка // Прямое условие Фано",
+                text: `По каналу связи передаются сообщения, содержащие только буквы: <b>${sc.letters.join(', ')}</b>. Используется неравномерный двоичный код, удовлетворяющий <b>условию Фано</b> (никакое кодовое слово не является началом другого).<br><br>Известны кодовые слова: ${givenList}.<br><br>Укажите кратчайшее кодовое слово для буквы <b>${sc.target}</b> (если таких несколько — с наименьшим числовым значением).`,
+                answer: sc.ans,
+                explanation: `1. Новый код не может начинаться с занятых кодов, и занятые не могут начинаться с него.<br>2. ${sc.hint}`
+            };
+        } else if (step === 3) {
+            const revScenarios = [
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "0", Б: "01", В: "011" },
+                    target: "Г",
+                    ans: "111",
+                    hint: "Проверяй с конца: код не может оканчиваться на 0 (А), на 01 (Б) и на 011 (В). Все цифры с конца должны быть единицами."
+                },
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "1", Б: "10", В: "100" },
+                    target: "Г",
+                    ans: "000",
+                    hint: "Смотри с конца: оканчиваться на 1 нельзя (А), на 10 нельзя (Б), на 100 нельзя (В). Остаётся трёхзначный код без единицы."
+                },
+                {
+                    letters: ["А", "Б", "В", "Г"],
+                    given: { А: "00", Б: "10", В: "01" },
+                    target: "Г",
+                    ans: "11",
+                    hint: "Все двухзначные коды, кроме одного, заняты (00, 10, 01)."
+                },
+                {
+                    letters: ["К", "Л", "М", "Н", "О"],
+                    given: { К: "00", Л: "10", М: "01", Н: "011" },
+                    target: "О",
+                    ans: "111",
+                    hint: "Коды на 00, 10 и 01 заняты. Из кодов на 11 занят 011 (Н), остаётся свободный трёхзначный код."
+                }
+            ];
+
+            let sc = revScenarios[randInt(0, revScenarios.length - 1)];
+            let givenList = Object.entries(sc.given).map(([k, v]) => `<b>${k} — ${v}</b>`).join(', ');
+
+            currentTask = {
+                numLabel: "Тренировка // Обратное условие Фано",
+                text: `Используется неравномерный двоичный код для букв <b>${sc.letters.join(', ')}</b>, удовлетворяющий <b>обратному условию Фано</b> (никакое кодовое слово не является <b>окончанием</b> другого).<br><br>Известны коды: ${givenList}.<br><br>Укажите кратчайшее кодовое слово для буквы <b>${sc.target}</b> (если таких несколько — с наименьшим числовым значением).`,
+                answer: sc.ans,
+                explanation: `1. <b>Обратное условие Фано:</b> запрещено, чтобы один код был <b>концом</b> другого.<br>2. ${sc.hint}`
+            };
+        } else {
+            if (Math.random() > 0.5) {
+                const puzzles = [
+                    {
+                        table: { А: "01", Б: "10", В: "010", Г: "101", Д: "11" },
+                        chains: [
+                            { code: "010101", valid: false },
+                            { code: "101010", valid: false },
+                            { code: "110110", valid: true, word: "ДАБ" }
+                        ]
+                    },
+                    {
+                        table: { К: "00", Л: "001", М: "10", Н: "101", О: "11" },
+                        chains: [
+                            { code: "001001", valid: false },
+                            { code: "101010", valid: false },
+                            { code: "110010", valid: true, word: "ОКМ" }
+                        ]
+                    },
+                    {
+                        table: { А: "10", В: "101", К: "01", О: "010", С: "00" },
+                        chains: [
+                            { code: "101010", valid: false },
+                            { code: "010101", valid: false },
+                            { code: "000110", valid: true, word: "СКА" }
+                        ]
+                    }
+                ];
+
+                let p = puzzles[randInt(0, puzzles.length - 1)];
+                let letters = Object.keys(p.table);
+                let tableHtml = `<table class="mcko-table"><tr><th>Буква</th>${letters.map(l => `<th>${l}</th>`).join('')}</tr><tr><td><b>Код</b></td>${letters.map(l => `<td><code>${p.table[l]}</code></td>`).join('')}</tr></table>`;
+                
+                let shuffled = [...p.chains].sort(() => Math.random() - 0.5);
+                let validChain = p.chains.find(c => c.valid);
+
+                currentTask = {
+                    numLabel: "Задание № 2 (Формат МЦКО)",
+                    text: `Вася шифрует русские слова, записывая вместо каждой буквы её код из таблицы (некоторые цепочки можно расшифровать не одним способом):<br>${tableHtml}Даны три кодовые цепочки:<br>1) <b>${shuffled[0].code}</b><br>2) <b>${shuffled[1].code}</b><br>3) <b>${shuffled[2].code}</b><br><br>Найдите среди них ту, которая имеет <b>только одну</b> расшифровку, и запишите в ответе расшифрованное слово.`,
+                    answer: validChain.word,
+                    explanation: `1. Проверяй каждую цепочку слева направо.<br>2. Если цепочку можно разбить двумя разными способами, она не подходит.<br>3. Выбери единственно расшифровываемую цепочку и переведи её в слово.`
+                };
+            } else {
+                const choiceScenarios = [
+                    {
+                        letters: ["А", "Б", "В", "Г", "Д"],
+                        given: { А: "00", Б: "01", В: "10" },
+                        target: "Г",
+                        ans: "110",
+                        hint: "Свободна ветка <b>11</b>, но остались две буквы (Г и Д). Делим 11 на <b>110</b> и <b>111</b>. Меньший код — 110."
+                    },
+                    {
+                        letters: ["К", "Л", "М", "Н", "О"],
+                        given: { К: "10", Л: "11", М: "01" },
+                        target: "Н",
+                        ans: "000",
+                        hint: "Свободна ветка <b>00</b>, но остались две буквы (Н и О). Делим 00 на <b>000</b> и <b>001</b>. Берём наименьший."
+                    }
+                ];
+                let sc = choiceScenarios[randInt(0, choiceScenarios.length - 1)];
+                let givenList = Object.entries(sc.given).map(([k, v]) => `<b>${k} — ${v}</b>`).join(', ');
+
+                currentTask = {
+                    numLabel: "Задание № 2 // Условие Фано (МЦКО)",
+                    text: `Для кодирования последовательности из букв <b>${sc.letters.join(', ')}</b> используется неравномерный двоичный код, удовлетворяющий <b>условию Фано</b>.<br><br>Известны коды: ${givenList}.<br><br>Укажите кратчайшее кодовое слово для буквы <b>${sc.target}</b> (если таких кодов несколько — с наименьшим числовым значением).`,
+                    answer: sc.ans,
+                    explanation: `1. Проверь, сколько букв осталось без кода! Если осталось <b>две</b> буквы, нельзя занимать последнюю свободную ветку целиком.<br>2. ${sc.hint}`
+                };
+            }
+        }
     }
 
     function showFeedback(isOk, msg) {
@@ -568,10 +928,11 @@
     }
 
     function checkAnswer() {
-        let val = document.getElementById('user-answer').value.trim().toUpperCase();
+        let val = document.getElementById('user-answer').value.trim().toUpperCase().replace(/Ё/g, 'Е');
         if (!val) return;
 
-        let isCorrect = (val === currentTask.answer);
+        let targetAns = currentTask.answer.toUpperCase().replace(/Ё/g, 'Е');
+        let isCorrect = (val === targetAns);
 
         if (isExamMode) {
             if (!isCorrect) examErrors++;
@@ -584,20 +945,24 @@
             return;
         }
 
+        const mod = state.activeModule;
+        const stepId = state.selectedStep[mod];
+        const stepProg = state.progress[mod][stepId];
+
         if (isCorrect) {
             if (!usedHintInCurrentTask) {
-                state.reflexCount++;
+                stepProg.reflex++;
                 state.streak++;
-                showFeedback(true, "✅ Верно! Засчитано в прогресс рефлекса.");
+                showFeedback(true, "✅ Верно! Засчитано в прогресс.");
             } else {
-                showFeedback(true, "✅ Верно! Но так как была подсказка, в шкалу рефлекса не засчитано.");
+                showFeedback(true, "✅ Верно! Но так как была подсказка, в зачет не пошло.");
             }
             saveState();
             generateTask();
         } else {
             state.streak = 0;
             usedHintInCurrentTask = true;
-            showFeedback(false, "❌ Ошибка. Попробуй пересчитать по алгоритму!");
+            showFeedback(false, "❌ Ошибка. Разбери логику по алгоритму ниже!");
             document.getElementById('explanation-box').style.display = 'block';
             saveState();
         }
@@ -614,7 +979,10 @@
     }
 
     function startCheckpoint() {
-        if (state.reflexCount < 10) return;
+        const mod = state.activeModule;
+        const stepId = state.selectedStep[mod];
+        if (state.progress[mod][stepId].reflex < 10) return;
+        
         isExamMode = true;
         examStep = 0;
         examErrors = 0;
@@ -624,10 +992,13 @@
 
     function finishCheckpoint() {
         isExamMode = false;
+        const mod = state.activeModule;
+        const stepId = state.selectedStep[mod];
+        const stepProg = state.progress[mod][stepId];
+
         if (examErrors === 0) {
-            state.stage++;
-            state.reflexCount = 0;
-            showFeedback(true, "🏆 ЗАЧЕТ СДАН! Открыт следующий уровень.");
+            stepProg.passed = true;
+            showFeedback(true, "🏆 ЗАЧЕТ СДАН! Тема отмечена зеленой галочкой.");
         } else {
             showFeedback(false, `⚠️ Зачет не сдан (ошибок: ${examErrors}). Потренируйся еще!`);
         }
